@@ -1,0 +1,23 @@
+{
+  "simple": [
+    "What is Kubernetes?",
+    "What is a Docker container?",
+    "What does a load balancer do?",
+    "What is a REST API?",
+    "What is DNS and how does it work?"
+  ],
+  "medium": [
+    "How does Kubernetes horizontal pod autoscaling work?",
+    "Explain the differences between StatefulSets and Deployments in Kubernetes.",
+    "How does container networking work with CNI plugins?",
+    "What are the best practices for Kubernetes resource limits and requests?",
+    "How do Kubernetes Ingress controllers route traffic to services?"
+  ],
+  "complex": [
+    "Compare service mesh implementations: Istio vs Linkerd vs Cilium. What are the trade-offs in performance, complexity, and feature set?",
+    "Design a multi-region Kubernetes deployment strategy with disaster recovery, covering data replication, failover, and traffic management.",
+    "Analyze the security implications of running multi-tenant workloads on a shared Kubernetes cluster. What isolation mechanisms are available and what are their limitations?",
+    "Compare GitOps tools Argo CD and Flux CD for managing Kubernetes deployments at scale, including their reconciliation models, multi-cluster support, and extensibility.",
+    "Evaluate strategies for running stateful workloads on Kubernetes: local PVs vs network-attached storage vs CSI drivers. Consider performance, durability, and operational complexity."
+  ]
+}

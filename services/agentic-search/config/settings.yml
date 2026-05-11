@@ -1,0 +1,122 @@
+# SearXNG Settings
+# Copy this to docker/searxng/settings.yml
+
+use_default_settings: true
+
+general:
+  instance_name: "Agentic Search - SearXNG"
+  debug: false
+
+server:
+  secret_key: "change-this-to-a-random-string-in-production"
+  bind_address: "0.0.0.0"
+  port: 8080
+  base_url: false
+  image_proxy: false
+
+search:
+  safe_search: 0
+  autocomplete: "google"
+  default_lang: "en"
+  
+  # CRITICAL: Enable JSON format for API access
+  formats:
+    - html
+    - json
+    - csv
+    - rss
+
+ui:
+  static_use_hash: true
+  default_theme: simple
+  results_on_new_tab: false
+
+outgoing:
+  request_timeout: 5.0
+  max_request_timeout: 15.0
+  useragent_suffix: ""
+  pool_connections: 100
+  pool_maxsize: 20
+
+# Engine configuration
+# Enable the engines you want to use
+engines:
+  # General web search
+  - name: google
+    engine: google
+    shortcut: g
+    disabled: false
+    
+  - name: bing
+    engine: bing
+    shortcut: b
+    disabled: false
+    
+  - name: duckduckgo
+    engine: duckduckgo
+    shortcut: ddg
+    disabled: false
+    
+  - name: brave
+    engine: brave
+    shortcut: br
+    disabled: false
+
+  # Academic / Research
+  - name: arxiv
+    engine: arxiv
+    shortcut: arx
+    disabled: false
+    categories: science
+    
+  - name: google scholar
+    engine: google_scholar
+    shortcut: gs
+    disabled: false
+    categories: science
+    
+  - name: semantic scholar
+    engine: semantic_scholar
+    shortcut: ss
+    disabled: false
+    categories: science
+
+  # Tech / Programming
+  - name: github
+    engine: github
+    shortcut: gh
+    disabled: false
+    categories: it
+    
+  - name: stackoverflow
+    engine: stackoverflow
+    shortcut: so
+    disabled: false
+    categories: it
+
+  # Wikipedia
+  - name: wikipedia
+    engine: wikipedia
+    shortcut: w
+    disabled: false
+    categories: general
+
+  # News
+  - name: google news
+    engine: google_news
+    shortcut: gn
+    disabled: false
+    categories: news
+    
+  - name: bing news
+    engine: bing_news
+    shortcut: bn
+    disabled: false
+    categories: news
+
+# Categories - organize engines
+categories_as_tabs:
+  general:
+  science:
+  it:
+  news:

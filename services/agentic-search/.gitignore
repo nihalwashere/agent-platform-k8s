@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Redis dump
+dump.rdb
+
+# Docker volumes (if mounted locally)
+docker/redis-data/
+
+# Test coverage
+coverage/
+
+# Temporary files
+*.tmp
+*.temp
+
+article/

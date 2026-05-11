@@ -1,0 +1,105 @@
+replicaCount: 2
+
+image:
+  repository: agentic-search
+  tag: latest
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 3000
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+# Environment configuration
+config:
+  searxngUrl: "http://searxng:8080"
+  redisUrl: "redis://redis-master:6379"
+  maxIterations: "3"
+  requestTimeoutMs: "45000"
+  claudeModel: "claude-sonnet-4-20250514"
+  enableEpisodicMemory: "true"
+  logLevel: "info"
+  port: "3000"
+  # OTel config
+  otelServiceName: "agentic-search"
+  otelExporterTracesEndpoint: "http://otel-collector:4318/v1/traces"
+  otelExporterMetricsEndpoint: "http://otel-collector:4318/v1/metrics"
+
+# Secret - Anthropic API key must be set
+secret:
+  anthropicApiKey: ""  # Set via --set or external secret
+
+# HPA configuration — this is the interesting part
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  # Scale on active requests per pod, NOT CPU
+  metrics:
+    - type: Pods
+      pods:
+        metric:
+          name: agentic_search_active_requests
+        target:
+          type: AverageValue
+          averageValue: "5"  # Scale up when avg active requests per pod > 5
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 30
+      policies:
+        - type: Pods
+          value: 2          # Add max 2 pods at a time
+          periodSeconds: 60  # Wait 60s between scale-up decisions
+    scaleDown:
+      stabilizationWindowSeconds: 120  # Wait 2 min before scaling down
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 120
+
+# Pod disruption budget
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+# Graceful shutdown — critical for long-running agent requests
+terminationGracePeriodSeconds: 75
+
+# Rolling update strategy — don't kill in-flight requests
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 0     # Never remove a pod until replacement is ready
+    maxSurge: 1           # Add one at a time
+
+# Probes tuned for agent workloads
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: http
+  initialDelaySeconds: 10
+  periodSeconds: 15
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /readyz
+    port: http
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  timeoutSeconds: 3
+  failureThreshold: 2
+
+# Pod annotations for Prometheus scraping
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "3000"
+  prometheus.io/path: "/metrics"

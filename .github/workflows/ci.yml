@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        working-directory: services/agentic-search
+        run: npm ci
+
+      - name: Type check
+        working-directory: services/agentic-search
+        run: npm run typecheck
+
+      - name: Build
+        working-directory: services/agentic-search
+        run: npm run build
+
+      - name: Build Docker image
+        working-directory: services/agentic-search
+        run: docker build -t agentic-search:ci .
+
+      - name: Helm lint
+        run: |
+          helm lint services/agentic-search/chart/
+          helm lint platform/searxng/chart/

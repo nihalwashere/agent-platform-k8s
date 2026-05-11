@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: searxng-limiter
+data:
+  limiter.toml: |
+    [botdetection.ip_limit]
+    link_token = false
+
+    [botdetection.ip_lists]
+    block_ip = []
+    pass_ip = [
+        "127.0.0.1",
+        "::1",
+        "192.168.0.0/16",
+        "172.16.0.0/12",
+        "10.0.0.0/8",
+    ]

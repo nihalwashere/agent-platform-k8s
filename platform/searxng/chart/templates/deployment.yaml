@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: searxng
+  labels:
+    app: searxng
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: searxng
+  template:
+    metadata:
+      labels:
+        app: searxng
+    spec:
+      initContainers:
+        - name: copy-config
+          image: busybox:1.36
+          command: ['sh', '-c', 'cp /config/settings.yml /etc/searxng/settings.yml && cp /limiter/limiter.toml /etc/searxng/limiter.toml']
+          volumeMounts:
+            - name: searxng-config-src
+              mountPath: /config
+            - name: searxng-limiter-src
+              mountPath: /limiter
+            - name: searxng-data
+              mountPath: /etc/searxng
+      containers:
+        - name: searxng
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SEARXNG_BASE_URL
+              value: "http://searxng:8080/"
+            # Override PORT to prevent Kubernetes service env var injection conflict
+            - name: SEARXNG_PORT
+              value: "8080"
+            - name: BIND_ADDRESS
+              value: "0.0.0.0:8080"
+          volumeMounts:
+            - name: searxng-data
+              mountPath: /etc/searxng
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            capabilities:
+              drop: ["ALL"]
+              add: ["CHOWN", "SETGID", "SETUID"]
+      volumes:
+        - name: searxng-config-src
+          configMap:
+            name: searxng-config
+        - name: searxng-limiter-src
+          configMap:
+            name: searxng-limiter
+        - name: searxng-data
+          emptyDir: {}

@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Chart.Name }}-config
+  labels:
+    app: {{ .Chart.Name }}
+data:
+  SEARXNG_URL: {{ .Values.config.searxngUrl | quote }}
+  REDIS_URL: {{ .Values.config.redisUrl | quote }}
+  MAX_ITERATIONS: {{ .Values.config.maxIterations | quote }}
+  REQUEST_TIMEOUT_MS: {{ .Values.config.requestTimeoutMs | quote }}
+  CLAUDE_MODEL: {{ .Values.config.claudeModel | quote }}
+  ENABLE_EPISODIC_MEMORY: {{ .Values.config.enableEpisodicMemory | quote }}
+  LOG_LEVEL: {{ .Values.config.logLevel | quote }}
+  PORT: {{ .Values.config.port | quote }}
+  NODE_ENV: "production"
+  OTEL_SERVICE_NAME: {{ .Values.config.otelServiceName | quote }}
+  OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: {{ .Values.config.otelExporterTracesEndpoint | quote }}
+  OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: {{ .Values.config.otelExporterMetricsEndpoint | quote }}

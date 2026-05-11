@@ -1,0 +1,16 @@
+{
+  "name": "agent-platform-loadtest",
+  "type": "module",
+  "scripts": {
+    "test": "npx tsx src/simulate.ts",
+    "build": "tsc",
+    "start": "node dist/simulate.js"
+  },
+  "dependencies": {
+    "tsx": "^4.7.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "@types/node": "^22.10.7"
+  }
+}

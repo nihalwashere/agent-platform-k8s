@@ -1,0 +1,239 @@
+{
+  "info": {
+    "name": "Agent Platform - Agentic Search",
+    "description": "API collection for the Agentic Search platform running on Kubernetes.\n\nPrerequisites:\n- Cluster running (make cluster-up)\n- Platform deployed (make deploy)\n- Port-forward active (make port-forward)\n\nWorkflow:\n1. Create a session\n2. Run one or more searches within the session\n3. View session history\n4. Delete session when done",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "sessionId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health & Observability",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/healthz",
+              "host": ["{{baseUrl}}"],
+              "path": ["healthz"]
+            },
+            "description": "Basic health check. Returns 200 if the server is running."
+          }
+        },
+        {
+          "name": "Readiness Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/readyz",
+              "host": ["{{baseUrl}}"],
+              "path": ["readyz"]
+            },
+            "description": "Readiness probe. Kubernetes uses this to determine if the pod should receive traffic."
+          }
+        },
+        {
+          "name": "Prometheus Metrics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/metrics",
+              "host": ["{{baseUrl}}"],
+              "path": ["metrics"]
+            },
+            "description": "Prometheus metrics endpoint. Look for:\n- agentic_search_active_requests (HPA scales on this)\n- agentic_search_request_duration_seconds\n- agentic_search_claude_api_duration_seconds\n- agentic_search_iterations_total"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Session Management",
+      "item": [
+        {
+          "name": "Create Session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.sessionId) {",
+                  "    pm.collectionVariables.set('sessionId', jsonData.sessionId);",
+                  "    console.log('Session ID saved: ' + jsonData.sessionId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sessions",
+              "host": ["{{baseUrl}}"],
+              "path": ["sessions"]
+            },
+            "description": "Creates a new session. The session ID is automatically saved to the collection variable {{sessionId}} for use in subsequent requests.\n\nSessions are stored in Redis and enable multi-turn conversation context."
+          }
+        },
+        {
+          "name": "Get Session History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{sessionId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["sessions", "{{sessionId}}"]
+            },
+            "description": "Retrieve the full session history including all queries, iterations, and responses."
+          }
+        },
+        {
+          "name": "Delete Session",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{sessionId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["sessions", "{{sessionId}}"]
+            },
+            "description": "Delete a session and its history from Redis."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search Queries",
+      "item": [
+        {
+          "name": "Simple - What is Kubernetes?",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"What is Kubernetes?\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{sessionId}}/search",
+              "host": ["{{baseUrl}}"],
+              "path": ["sessions", "{{sessionId}}", "search"]
+            },
+            "description": "Simple factual query. Expect:\n- 1 search iteration\n- Fast response (10-15s)\n- High confidence score\n\nWatch in Grafana: active_requests goes to 1, then back to 0."
+          }
+        },
+        {
+          "name": "Medium - How does K8s HPA work?",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"How does Kubernetes horizontal pod autoscaling work with custom metrics?\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{sessionId}}/search",
+              "host": ["{{baseUrl}}"],
+              "path": ["sessions", "{{sessionId}}", "search"]
+            },
+            "description": "Medium complexity query. Expect:\n- 1-2 search iterations\n- Multiple sub-queries generated by the planner\n- 15-25s response time\n\nWatch in Grafana: iterations histogram, Claude API calls by step."
+          }
+        },
+        {
+          "name": "Complex - Compare service meshes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"Compare service mesh implementations: Istio vs Linkerd vs Cilium for production Kubernetes clusters\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{sessionId}}/search",
+              "host": ["{{baseUrl}}"],
+              "path": ["sessions", "{{sessionId}}", "search"]
+            },
+            "description": "Complex comparative query. Expect:\n- 2-3 search iterations\n- 3-5 sub-queries from the planner\n- 25-45s response time\n- Multiple citations\n\nWatch in Jaeger: full trace with nested spans for each iteration."
+          }
+        },
+        {
+          "name": "Follow-up - Session context",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"Which one would you recommend for a small team just getting started?\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{sessionId}}/search",
+              "host": ["{{baseUrl}}"],
+              "path": ["sessions", "{{sessionId}}", "search"]
+            },
+            "description": "Follow-up query that leverages session context. Run this AFTER the 'Compare service meshes' query.\n\nThe agent uses episodic memory (Redis) to recall the previous conversation and provide a contextual answer without needing to re-specify what 'one' refers to."
+          }
+        },
+        {
+          "name": "Platform Engineering query",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"What are the best practices for scaling AI agent workloads on Kubernetes in production?\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{sessionId}}/search",
+              "host": ["{{baseUrl}}"],
+              "path": ["sessions", "{{sessionId}}", "search"]
+            },
+            "description": "Meta query - asking about the exact problem this platform solves. Great for the talk because the agent searches for and synthesizes advice about its own deployment pattern."
+          }
+        }
+      ]
+    }
+  ]
+}
